@@ -1416,9 +1416,13 @@ function pickEnemyAt(cx, cy) {
 
 function updateSelHint() {
   const n = sel.length;
+  const coarse = matchMedia('(pointer:coarse)').matches;
   document.getElementById('hint').textContent = n
-    ? `${n} SELECTED · RMB order · 1 2 abilities · SPACE pause`
-    : 'LMB select · RMB order · WASD pan · WHEEL zoom · SPACE pause';
+    ? (coarse ? `${n} SELECTED · TAP GROUND OR ENEMY TO ORDER`
+              : `${n} SELECTED · RMB order · 1 2 abilities · SPACE pause`)
+    : (matchMedia('(pointer:coarse)').matches
+      ? 'TAP select · TAP ground to order · 2 FINGERS pan + pinch'
+      : 'LMB select · RMB order · WASD pan · WHEEL zoom · SPACE pause');
 }
 
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
@@ -1466,9 +1470,30 @@ addEventListener('pointerup', e => {
   const w = Math.abs(dragNow.x - dragStart.x), h = Math.abs(dragNow.y - dragStart.y);
   if (w < 8 && h < 8) {
     const u = pickOwnAt(e.clientX, e.clientY);
+    const prev = sel;
     for (const o of G.units) o.sel = false;
     sel = [];
     if (u) { u.sel = true; sel = [u]; }
+    else if (e.pointerType === 'touch' && prev.length) {
+      // touch has no right button: a tap on the ground or on an enemy is the order
+      const enemy = pickEnemyAt(e.clientX, e.clientY);
+      if (enemy) {
+        for (const o of prev) { o.targetId = enemy.id; o.order = null; }
+        toast('ATTACK ORDER');
+      } else {
+        const gg = groundAt(e.clientX, e.clientY);
+        const n = prev.length, cols = Math.ceil(Math.sqrt(n));
+        prev.forEach((o, i) => {
+          const cx = (i % cols) - (cols - 1) / 2;
+          const cz = Math.floor(i / cols) - (cols - 1) / 2;
+          o.order = { type: 'move', x: gg.x + cx * 5.5, z: gg.z + cz * 5.5 };
+          o.targetId = 0;
+        });
+        toast('MOVE ORDER');
+      }
+      sel = prev;
+      for (const o of prev) o.sel = true;
+    }
     updateSelHint();
   } else applySelection();
   dragStart = null;
@@ -1477,6 +1502,45 @@ addEventListener('wheel', e => {
   if (!G.running) return;
   cam.dist = Math.max(55, Math.min(280, cam.dist * (1 + Math.sign(e.deltaY) * 0.12)));
 }, { passive: true });
+
+// ---- touch: two fingers pan and pinch-zoom (one finger taps and box-selects)
+const touchPts = new Map();
+let pinch = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !G.running || G.over) return;
+  touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touchPts.size === 2) {
+    dragging = false;
+    boxEl.style.display = 'none';
+    const [a, b] = [...touchPts.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+              cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, dist: cam.dist };
+  }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch' || !touchPts.has(e.pointerId)) return;
+  touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touchPts.size !== 2 || !pinch || G.observer) return;
+  const [a, b] = [...touchPts.values()];
+  const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  cam.dist = Math.max(55, Math.min(280, pinch.dist * (pinch.d / d)));
+  const k = cam.dist * 0.0018;
+  const dx = cx - pinch.cx, dy = cy - pinch.cy;
+  const c = Math.cos(cam.ang), s = Math.sin(cam.ang);
+  cam.x += (-c * dx + -s * dy) * k;
+  cam.z += (s * dx + -c * dy) * k;
+  cam.x = Math.max(-190, Math.min(190, cam.x));
+  cam.z = Math.max(-140, Math.min(140, cam.z));
+  pinch.cx = cx; pinch.cy = cy; pinch.d = d;
+});
+const endTouch = e => {
+  if (e.pointerType !== 'touch') return;
+  touchPts.delete(e.pointerId);
+  if (touchPts.size < 2) pinch = null;
+};
+addEventListener('pointerup', endTouch);
+addEventListener('pointercancel', endTouch);
 addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
   if (e.code === 'Space') {
