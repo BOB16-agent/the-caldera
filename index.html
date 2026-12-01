@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE CALDERA — White Spikes vs Xenomorphs</title>
+<meta name="description" content="A browser battle sim: White Spikes from The Tomorrow War versus Xenomorphs from Alien. One queen egg each, thirty days to grow, one basin. Play it, or watch it fight itself.">
+<meta property="og:title" content="THE CALDERA">
+<meta property="og:description" content="White Spikes vs Xenomorphs. One queen egg each. Thirty days to grow. One basin.">
+<meta property="og:image" content="art/og.jpg">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2307090c'/><path d='M16 4 L26 26 H6 Z' fill='%23e8e2d4'/></svg>">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:#07090c;color:#e8e4dc;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------------- hero ---------------- */
+  .hero{position:relative;min-height:100vh;display:flex;flex-direction:column;
+        justify-content:flex-end;padding:0 clamp(20px,5vw,72px) clamp(34px,6vh,64px);
+        overflow:hidden}
+  .hero .bg{position:absolute;inset:0;background:url(art/keyart.jpg) center 34%/cover no-repeat;
+        transform:scale(1.03);filter:saturate(.95) contrast(1.02)}
+  .hero .veil{position:absolute;inset:0;background:
+        radial-gradient(ellipse at 50% 120%,rgba(7,9,12,.2),rgba(7,9,12,.92) 72%),
+        linear-gradient(180deg,rgba(7,9,12,.85),rgba(7,9,12,.05) 34%,rgba(7,9,12,.86))}
+  .hero .inner{position:relative;z-index:2;width:100%;max-width:1180px;margin:0 auto}
+  .kicker{font-size:10px;letter-spacing:.42em;color:#8b8577;text-transform:uppercase;
+        display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .kicker i{display:block;width:34px;height:1px;background:#5d5648}
+  h1{font-size:clamp(44px,9.4vw,116px);line-height:.92;letter-spacing:.16em;
+     font-weight:800;text-transform:uppercase}
+  h1 .a{color:#efe9db;text-shadow:0 0 60px rgba(239,233,219,.28)}
+  h1 .b{color:#6fd4c8;text-shadow:0 0 60px rgba(111,212,200,.32)}
+  .tag{margin-top:20px;max-width:560px;font-size:12.5px;line-height:2;color:#a8a294;
+       letter-spacing:.06em}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border:1px solid #3a4250;
+       font-size:11px;letter-spacing:.26em;text-transform:uppercase;transition:.18s;background:rgba(8,10,14,.5)}
+  .btn:hover{border-color:#8e96a6;transform:translateY(-2px)}
+  .btn.primary{border-color:#cfc7b2;color:#0a0c10;background:#e8e2d4}
+  .btn.primary:hover{background:#fff;border-color:#fff;box-shadow:0 0 40px rgba(232,226,212,.25)}
+  .btn.teal{border-color:#4f9c92;color:#a9ece2}
+  .btn.teal:hover{border-color:#6fd4c8;box-shadow:0 0 34px rgba(111,212,200,.18)}
+  .scroll{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:2;
+       font-size:9px;letter-spacing:.34em;color:#5a5449;text-transform:uppercase}
+
+  /* ---------------- sections ---------------- */
+  section{max-width:1180px;margin:0 auto;padding:clamp(60px,10vh,120px) clamp(20px,5vw,72px)}
+  .eyebrow{font-size:10px;letter-spacing:.4em;color:#6b6459;text-transform:uppercase;margin-bottom:16px}
+  h2{font-size:clamp(22px,3.4vw,38px);letter-spacing:.1em;text-transform:uppercase;
+     line-height:1.2;font-weight:700;max-width:760px}
+  .lede{margin-top:18px;max-width:640px;font-size:12.5px;line-height:2.05;color:#9c9689;letter-spacing:.04em}
+  .hr{height:1px;background:linear-gradient(90deg,transparent,#2a313d,transparent);
+      max-width:1180px;margin:0 auto}
+
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:44px}
+  .mode{border:1px solid #262e3a;background:linear-gradient(180deg,rgba(24,29,38,.85),rgba(10,13,18,.85));
+        padding:26px 24px;position:relative;transition:.2s;display:block}
+  .mode:hover{transform:translateY(-4px);border-color:#4d586b}
+  .mode .t{font-size:9px;letter-spacing:.3em;color:#69737f;text-transform:uppercase}
+  .mode h3{font-size:17px;letter-spacing:.16em;text-transform:uppercase;margin:10px 0 12px}
+  .mode p{font-size:11px;line-height:1.95;color:#8b93a0}
+  .mode .go{margin-top:16px;font-size:10px;letter-spacing:.24em;color:#4d5666}
+  .mode.ws:hover{border-color:#cfc7b2;box-shadow:0 0 40px rgba(207,199,178,.12)}
+  .mode.ws h3{color:#e8e2d4}.mode.ws .go{color:#a89f88}
+  .mode.xn:hover{border-color:#5aa89e;box-shadow:0 0 40px rgba(111,212,200,.12)}
+  .mode.xn h3{color:#8fe0d4}.mode.xn .go{color:#5c9c94}
+  .mode.obs:hover{border-color:#c8a45e;box-shadow:0 0 40px rgba(200,164,94,.12)}
+  .mode.obs h3{color:#e8c88a}.mode.obs .go{color:#a8894f}
+
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;margin-top:44px;
+         border-top:1px solid #232a35}
+  .note{padding:26px 26px 26px 0;border-bottom:1px solid #232a35}
+  .note .who{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#6b6459;margin-bottom:12px}
+  .note ul{list-style:none;font-size:11.5px;line-height:2.1;color:#95999f}
+  .note li{display:flex;gap:10px}
+  .note li b{color:#d7d2c4;font-weight:600}
+  .note li span:first-child{color:#4a5361}
+
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:40px}
+  .shot{border:1px solid #232a35;background:#0c1016;overflow:hidden}
+  .shot img{width:100%;display:block;filter:contrast(1.03)}
+  .shot .cap{padding:11px 13px;font-size:9.5px;letter-spacing:.2em;color:#6d7480;text-transform:uppercase;
+             border-top:1px solid #1c222b}
+
+  .factline{display:flex;flex-wrap:wrap;gap:34px;margin-top:46px;border-top:1px solid #232a35;padding-top:30px}
+  .fact{min-width:150px}
+  .fact .n{font-size:clamp(24px,4vw,38px);color:#e8e2d4;letter-spacing:.06em;font-weight:700}
+  .fact .l{font-size:9.5px;letter-spacing:.24em;color:#6b6459;text-transform:uppercase;margin-top:6px}
+
+  footer{border-top:1px solid #1b212a;padding:34px clamp(20px,5vw,72px) 60px;
+         max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:18px;
+         justify-content:space-between;font-size:10px;letter-spacing:.18em;color:#4f5764}
+  footer b{color:#8a929f;font-weight:600}
+  @media(max-width:640px){.hero{min-height:92vh}h1{letter-spacing:.1em}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="bg"></div><div class="veil"></div>
+  <div class="inner">
+    <div class="kicker"><i></i>Browser battle sim · built from two films and one question</div>
+    <h1><span class="a">The</span> <span class="b">Caldera</span></h1>
+    <p class="tag">White Spikes against Xenomorphs. One queen egg each, thirty days to grow, one basin
+      with no exit. You can take command of either brood, or hand both to the AI and watch the war
+      settle it.</p>
+    <div class="btns">
+      <a class="btn primary" href="play/">Play now →</a>
+      <a class="btn teal" href="play/?mode=obs">Watch the basin →</a>
+    </div>
+  </div>
+  <div class="scroll">Scroll</div>
+</div>
+
+<section>
+  <div class="eyebrow">Three ways in</div>
+  <h2>Command one brood, or command nothing at all.</h2>
+  <div class="modes">
+    <a class="mode ws" href="play/">
+      <div class="t">North steppe</div>
+      <h3>White Spikes</h3>
+      <p>Armored pursuit predators. Ranged quill volleys, thick hide, and a spawning curve with no
+         ceiling. Your matriarch cannot hide and cannot fit through a doorway.</p>
+      <div class="go">Take command →</div>
+    </a>
+    <a class="mode xn" href="play/">
+      <div class="t">South mine</div>
+      <h3>Xenomorphs</h3>
+      <p>Acid-blooded ambushers. Fewer, faster, deadlier up close, nearly invisible when still. Every
+         corpse you leave behind is a host, and your host supply is finite.</p>
+      <div class="go">Take command →</div>
+    </a>
+    <a class="mode obs" href="play/?mode=obs">
+      <div class="t">No command</div>
+      <h3>Watch the basin</h3>
+      <p>Both broods run their own war councils. An auto-director cuts between the hottest cluster,
+         the queens, and the wide basin, with live captions. No input.</p>
+      <div class="go">Observe →</div>
+    </a>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<section>
+  <div class="eyebrow">Field notes</div>
+  <h2>Every mechanic is an argument about the creature.</h2>
+  <p class="lede">The sim is not a reskin. Each side's numbers are derived from how it actually
+     behaves on screen, so the balance question becomes the film question: does a swarm that can
+     breed without limit beat a hive that has to find hosts?</p>
+  <div class="notes">
+    <div class="note">
+      <div class="who">White Spikes · The Tomorrow War</div>
+      <ul>
+        <li><span>01</span><span>Quills fire at range, so they open the fight before contact</span></li>
+        <li><span>02</span><span>Heavy hide absorbs small arms; they are built to be shot at</span></li>
+        <li><span>03</span><span>Spawn rate has no hard ceiling, only a floor of time</span></li>
+        <li><span>04</span><span>The matriarch is a landmark: kill it and the swarm scatters</span></li>
+      </ul>
+    </div>
+    <div class="note">
+      <div class="who">Xenomorphs · Alien</div>
+      <ul>
+        <li><span>01</span><span>Acid blood punishes melee: killing one costs the killer</span></li>
+        <li><span>02</span><span>Stealth holds while still, so ambush is a real tactic</span></li>
+        <li><span>03</span><span>Growth is host-capped. The hive spends a resource per body</span></li>
+        <li><span>04</span><span>Hybridize turns a spike corpse into your own heavy unit</span></li>
+      </ul>
+    </div>
+    <div class="note">
+      <div class="who">The basin</div>
+      <ul>
+        <li><span>01</span><span>Sunken caldera, no exit, both nests at opposite lips</span></li>
+        <li><span>02</span><span>Spikes speed up in the north cold, xenos in the south heat</span></li>
+        <li><span>03</span><span>Contact day counter starts at thirty and only goes up</span></li>
+        <li><span>04</span><span>One queen falls and the war is over, no cleanup phase</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="hr"></div>
+
+<section>
+  <div class="eyebrow">From the auto-director</div>
+  <h2>The first unattended run.</h2>
+  <p class="lede">Left alone, the basin produced a clean answer: the swarm's free spawning outran the
+     hive's host budget. The xenomorph queen died in her own tunnel mouth around contact day fifty,
+     with a handful of hybrids raised from spike corpses along the way.</p>
+  <div class="shots">
+    <div class="shot"><img src="art/shot-wide.jpg" alt="Wide basin shot of both armies"><div class="cap">Wide · both broods in the caldera</div></div>
+    <div class="shot"><img src="art/shot-battle.jpg" alt="Close shot of the battle line"><div class="cap">Battle · the line meets</div></div>
+    <div class="shot"><img src="art/shot-queen.jpg" alt="The matriarch at the nest"><div class="cap">Queen · the matriarch does not move</div></div>
+  </div>
+  <div class="factline">
+    <div class="fact"><div class="n">30</div><div class="l">Contact day at start</div></div>
+    <div class="fact"><div class="n">50</div><div class="l">Day the queen fell</div></div>
+    <div class="fact"><div class="n">677</div><div class="l">Bodies on the basin floor</div></div>
+    <div class="fact"><div class="n">0</div><div class="l">Console errors in the headless run</div></div>
+  </div>
+</section>
+
+<footer>
+  <div><b>The Caldera</b> · single file, no build step, no server</div>
+  <div>LMB select · RMB order · A attack-move · 1 2 abilities · SPACE pause · WASD pan</div>
+</footer>
+
+</body>
+</html>

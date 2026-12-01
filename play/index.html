@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE CALDERA | White Spikes vs Xenomorphs</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2307090c'/><path d='M16 4 L26 26 H6 Z' fill='%236fd4c8'/></svg>">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#07090c;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#e8e4dc;
+    -webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+  canvas{display:block;position:fixed;inset:0}
+
+  .ov{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;text-align:center;
+      background:radial-gradient(ellipse at 50% 40%,rgba(20,24,32,.86),rgba(4,5,7,.97));
+      backdrop-filter:blur(6px);padding:24px;transition:opacity .5s}
+  .ov.hide{opacity:0;pointer-events:none}
+
+  h1{font-size:clamp(28px,5.2vw,58px);letter-spacing:.32em;font-weight:800;
+     text-transform:uppercase;line-height:1}
+  h1 .a{color:#e8e2d4;text-shadow:0 0 28px rgba(232,226,212,.4)}
+  h1 .b{color:#6fd4c8;text-shadow:0 0 28px rgba(111,212,200,.4)}
+  .sub{margin-top:12px;font-size:11px;letter-spacing:.34em;color:#7b8494;text-transform:uppercase}
+  .rule{width:min(560px,80vw);height:1px;background:linear-gradient(90deg,transparent,#3a4354,transparent);margin:26px 0}
+
+  .cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .card{width:250px;border:1px solid #2b3340;background:linear-gradient(180deg,rgba(28,34,44,.9),rgba(12,15,20,.9));
+        padding:20px 18px;text-align:left;cursor:pointer;transition:.18s;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-4px);border-color:#5a6a80}
+  .card.ws:hover{border-color:#d8cfb8;box-shadow:0 0 34px rgba(216,207,184,.18)}
+  .card.xn:hover{border-color:#6fd4c8;box-shadow:0 0 34px rgba(111,212,200,.18)}
+  .card .tag{font-size:9px;letter-spacing:.28em;color:#6d7789;text-transform:uppercase}
+  .card h2{font-size:19px;letter-spacing:.16em;margin:8px 0 10px;text-transform:uppercase}
+  .card.ws h2{color:#e8e2d4}.card.xn h2{color:#8fe0d4}
+  .card p{font-size:10.5px;line-height:1.7;color:#8e97a6;letter-spacing:.02em}
+  .card .go{margin-top:14px;font-size:10px;letter-spacing:.22em;color:#4d5666}
+  .card.ws .go{color:#a89f88}.card.xn .go{color:#5c9c94}
+  .ctrl{margin-top:26px;font-size:10px;color:#5d6675;line-height:2;letter-spacing:.06em}
+  .ctrl b{color:#98a2b3;font-weight:600}
+
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .6s}
+  #hud.on{opacity:1}
+  .panel{position:absolute;background:rgba(8,10,14,.72);border:1px solid #232b36;
+         padding:10px 13px;backdrop-filter:blur(8px)}
+  #mine{top:14px;left:14px;min-width:210px}
+  #foe{top:14px;right:14px;min-width:210px;text-align:right}
+  .plabel{font-size:9px;letter-spacing:.26em;color:#6d7789;text-transform:uppercase}
+  .pname{font-size:13px;letter-spacing:.16em;margin:5px 0 8px;text-transform:uppercase}
+  .hpbar{height:4px;background:#1b2028;position:relative;overflow:hidden}
+  .hpbar i{position:absolute;inset:0;width:100%;transform-origin:left;transition:transform .18s}
+  #mine .pname{color:#e8e2d4}#mine .hpbar i{background:#cfc7b2}
+  #foe .pname{color:#8fe0d4}#foe .hpbar i{background:#4fb8ab}
+  .stat{margin-top:7px;font-size:10px;color:#7f8899;letter-spacing:.06em}
+  .stat b{color:#dbe1ea;font-weight:600}
+
+  #clock{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+         font-size:10px;letter-spacing:.3em;color:#6d7789;text-align:center}
+  #clock b{display:block;font-size:19px;letter-spacing:.14em;color:#e8e4dc;margin-top:3px;font-weight:700}
+
+  #abilities{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+             display:flex;gap:10px;pointer-events:auto}
+  .ab{width:118px;background:rgba(8,10,14,.8);border:1px solid #2a3340;padding:9px 10px;
+      cursor:pointer;position:relative;overflow:hidden;transition:.15s}
+  .ab:hover:not(.cool){border-color:#7c8ba0;transform:translateY(-2px)}
+  .ab .k{font-size:9px;color:#5d6675;letter-spacing:.18em}
+  .ab .n{font-size:10px;letter-spacing:.1em;color:#cfd6e0;margin-top:4px;text-transform:uppercase;line-height:1.35}
+  .ab .cd{position:absolute;left:0;bottom:0;height:2px;background:#4fb8ab;width:100%;transform-origin:left}
+  .ab.cool{opacity:.4;cursor:default}
+  .ab .dot{position:absolute;top:8px;right:8px;width:4px;height:4px;background:#4fb8ab;border-radius:50%}
+
+  #selbox{position:fixed;border:1px solid #6fd4c8;background:rgba(111,212,200,.12);
+          z-index:25;display:none;pointer-events:none}
+  #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:30;
+         font-size:11px;letter-spacing:.16em;color:#cfd6e0;background:rgba(8,10,14,.86);
+         border:1px solid #2a3340;padding:7px 14px;opacity:0;transition:opacity .3s;pointer-events:none;text-transform:uppercase}
+  #toast.on{opacity:1}
+  #endstats{font-size:11px;color:#8e97a6;line-height:2.1;letter-spacing:.08em;margin-top:4px}
+  #endstats b{color:#e8e4dc}
+  #pause{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;
+         font-size:13px;letter-spacing:.5em;color:#6fd4c8;display:none;text-transform:uppercase}
+  .hint{position:fixed;bottom:16px;left:16px;z-index:21;font-size:9.5px;color:#4d5666;letter-spacing:.1em;line-height:1.9}
+
+  .card.obs{border-style:dashed}
+  .card.obs:hover{border-color:#c8a45e;box-shadow:0 0 34px rgba(200,164,94,.18)}
+  .card.obs h2{color:#e8c88a}
+  .card.obs .go{color:#a8894f}
+
+  #cine{position:fixed;inset:0;z-index:22;pointer-events:none;opacity:0;transition:opacity .8s}
+  #cine.on{opacity:1}
+  #cine .bar{position:absolute;left:0;right:0;height:9vh;background:#000;
+             transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+  #cine .bar.top{top:0;transform:translateY(-100%)}
+  #cine .bar.bot{bottom:0;transform:translateY(100%)}
+  #cine.on .bar.top{transform:none}
+  #cine.on .bar.bot{transform:none}
+  #cap{position:absolute;left:50%;bottom:calc(9vh + 26px);transform:translateX(-50%);
+       max-width:min(760px,82vw);text-align:center;font-size:11.5px;letter-spacing:.22em;
+       color:#d7cfbd;text-transform:uppercase;line-height:1.9;text-shadow:0 2px 18px #000;
+       opacity:0;transition:opacity .6s}
+  #cap.on{opacity:1}
+  #rec{position:absolute;top:calc(9vh + 14px);left:22px;font-size:9px;letter-spacing:.3em;
+       color:#8c8375;display:flex;align-items:center;gap:8px}
+  #rec i{width:6px;height:6px;border-radius:50%;background:#c8452f;display:block;
+         animation:blip 1.6s infinite}
+  @keyframes blip{0%,100%{opacity:.25}50%{opacity:1}}
+  #dir{position:absolute;top:calc(9vh + 14px);right:22px;font-size:9px;letter-spacing:.24em;color:#5f6659}
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div class="panel" id="mine">
+    <div class="plabel">Your brood</div>
+    <div class="pname" id="myName">WHITE SPIKES</div>
+    <div class="hpbar"><i id="myHp"></i></div>
+    <div class="stat">FIELD <b id="myCount">0</b> &nbsp;·&nbsp; EGGS <b id="myRes">0</b></div>
+  </div>
+  <div class="panel" id="foe">
+    <div class="plabel">Opposing swarm</div>
+    <div class="pname" id="foeName">XENOMORPHS</div>
+    <div class="hpbar"><i id="foeHp"></i></div>
+    <div class="stat"><b id="foeCount">0</b> IN THE FIELD</div>
+  </div>
+  <div id="clock">CONTACT DAY<b id="dayN">30</b></div>
+  <div id="abilities"></div>
+  <div class="hint" id="hint">LMB select · RMB order · WASD pan · WHEEL zoom · SPACE pause</div>
+</div>
+
+<div id="selbox"></div>
+<div id="toast"></div>
+<div id="pause">PAUSED</div>
+
+<div id="cine">
+  <div class="bar top"></div><div class="bar bot"></div>
+  <div id="rec"><i></i>LIVE · BASIN CAM</div>
+  <div id="dir">AUTO-DIRECTOR</div>
+  <div id="cap"></div>
+</div>
+
+
+<div class="ov" id="start">
+  <h1><span class="a">THE</span> <span class="b">CALDERA</span></h1>
+  <div class="sub">One queen egg each · thirty days to grow · one basin</div>
+  <div class="rule"></div>
+  <div class="cards">
+    <div class="card ws" data-side="ws">
+      <div class="tag">North steppe</div>
+      <h2>White Spikes</h2>
+      <p>Armored pursuit predators. Ranged quill volleys, thick hide, huge numbers. Breed without limit, so time is on your side. Your matriarch cannot hide and cannot fit through a doorway.</p>
+      <div class="go">TAKE COMMAND &rarr;</div>
+    </div>
+    <div class="card obs" data-side="obs">
+      <div class="tag">No command</div>
+      <h2>Watch the Basin</h2>
+      <p>Both broods run themselves. Documentary camera, live captions, no input at all. A war that ends only when one queen falls.</p>
+      <div class="go">OBSERVE &rarr;</div>
+    </div>
+    <div class="card xn" data-side="xn">
+      <div class="tag">South mine</div>
+      <h2>Xenomorphs</h2>
+      <p>Acid-blooded ambushers. Fewer, faster, deadlier up close, invisible when still. Every corpse you leave in the tunnels is a host. Your queen is buried in eleven kilometers of rock.</p>
+      <div class="go">TAKE COMMAND &rarr;</div>
+    </div>
+  </div>
+  <div class="ctrl">
+    <b>LMB</b> select / drag box &nbsp; <b>RMB</b> move or attack &nbsp; <b>A</b> attack-move<br>
+    <b>1 2</b> abilities &nbsp; <b>SPACE</b> pause &nbsp; <b>WASD</b> pan &nbsp; <b>WHEEL</b> zoom
+  </div>
+</div>
+
+<div class="ov hide" id="end">
+  <h1 id="endTitle" style="font-size:clamp(24px,4vw,44px)">VICTORY</h1>
+  <div class="sub" id="endSub"></div>
+  <div class="rule"></div>
+  <div id="endstats"></div>
+  <div class="rule"></div>
+  <div class="cards"><div class="card" id="again" style="text-align:center"><div class="go" style="margin:0">FIGHT AGAIN</div></div></div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ============================================================
+   THE CALDERA
+   White Spikes (The Tomorrow War) vs Xenomorphs (Alien)
+   One queen egg each. Thirty days to grow. One basin.
+   ============================================================ */
+
+// ---------------------------------------------------------------- constants
+const MAPX = 200, MAPZ = 150;
+const NEST_WS = new THREE.Vector3(0, 0, -118);
+const NEST_XN = new THREE.Vector3(0, 0, 118);
+
+const SIDE = { WS: 'ws', XN: 'xn' };
+
+function terrainH(x, z) {
+  let h = 3.2 * Math.sin(x * 0.021) * Math.cos(z * 0.018)
+        + 2.0 * Math.sin(x * 0.047 + 1.3) * Math.sin(z * 0.036 + 0.7)
+        + 1.15 * Math.cos(x * 0.09) * Math.sin(z * 0.075);
+  h -= 9.0 * Math.exp(-(z * z) / 1352);
+  const ex = Math.max(0, (Math.abs(x) - 150) / 55);
+  const ez = Math.max(0, (Math.abs(z) - 108) / 45);
+  h += 15 * (ex * ex + ez * ez);
+  return h;
+}
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0d12);
+scene.fog = new THREE.Fog(0x0f141b, 170, 430);
+
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 900);
+
+// ---------------------------------------------------------------- lights
+scene.add(new THREE.HemisphereLight(0x7d90b4, 0x2a2620, 0.85));
+const sun = new THREE.DirectionalLight(0xffd2a0, 1.35);
+sun.position.set(-120, 150, 90);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x5f88c0, 0.42);
+fill.position.set(110, 80, -120);
+scene.add(fill);
+
+// ---------------------------------------------------------------- terrain
+(function buildTerrain() {
+  const g = new THREE.PlaneGeometry(430, 330, 150, 110);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  const c = new THREE.Color(), tmp = new THREE.Color();
+  const sandN = new THREE.Color(0x8d7f5e), rockS = new THREE.Color(0x44474d);
+  const hiN = new THREE.Color(0xbfb392), hiS = new THREE.Color(0x6b7078);
+  const silt = new THREE.Color(0x1b2429);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const h = terrainH(x, z);
+    p.setY(i, h);
+    const north = THREE.MathUtils.clamp((70 - z) / 150, 0, 1);
+    if (h < -5.0) c.copy(silt);
+    else {
+      c.copy(rockS).lerp(sandN, north);
+      const hi = THREE.MathUtils.clamp((h + 3) / 17, 0, 1);
+      tmp.copy(hiS).lerp(hiN, north);
+      c.lerp(tmp, hi * 0.55);
+    }
+    const nz = Math.sin(x * 0.71) * Math.cos(z * 0.63) * 0.5 + 0.5;
+    c.offsetHSL(0, (nz - 0.5) * 0.05, (nz - 0.5) * 0.07);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02, flatShading: true });
+  scene.add(new THREE.Mesh(g, m));
+
+  // river
+  const w = new THREE.PlaneGeometry(430, 92, 1, 1);
+  w.rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(w, new THREE.MeshStandardMaterial({
+    color: 0x143038, roughness: 0.12, metalness: 0.72, transparent: true, opacity: 0.9
+  }));
+  water.position.y = -5.55;
+  scene.add(water);
+})();
+
+// ---------------------------------------------------------------- scatter
+(function scatter() {
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.92, flatShading: true });
+  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, 70);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let n = 0;
+  for (let i = 0; i < 70; i++) {
+    let x, z, tries = 0;
+    do {
+      x = (Math.random() - 0.5) * 380; z = (Math.random() - 0.5) * 280; tries++;
+    } while ((Math.abs(z) < 46 || Math.hypot(x, z - 118) < 26 || Math.hypot(x, z + 118) < 26) && tries < 40);
+    const s = 1.6 + Math.random() * 4.2;
+    e.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x, terrainH(x, z) + s * 0.35, z), q, new THREE.Vector3(s, s * (0.5 + Math.random() * 0.5), s));
+    rocks.setMatrixAt(n++, m);
+  }
+  rocks.count = n;
+  scene.add(rocks);
+})();
+
+// ---------------------------------------------------------------- nests
+function box(w, h, d, color, x, y, z, ry = 0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }));
+  mesh.position.set(x, y, z); mesh.rotation.y = ry;
+  return mesh;
+}
+(function nests() {
+  // --- White Spike lava tube (north)
+  const wsNest = new THREE.Group();
+  const base = terrainH(NEST_WS.x, NEST_WS.z);
+  wsNest.position.set(NEST_WS.x, base, NEST_WS.z);
+  const lava = new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.95, flatShading: true });
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(20, 10, 7, 0, Math.PI * 2, 0, Math.PI / 2), lava);
+  mound.scale.set(1, 0.5, 1); mound.position.y = -2; wsNest.add(mound);
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(7.5, 16), new THREE.MeshBasicMaterial({ color: 0xff6a18 }));
+  mouth.position.set(0, 5.5, 8.6); wsNest.add(mouth);
+  const glow = new THREE.PointLight(0xff7a22, 26, 90, 2);
+  glow.position.set(0, 7, 10); wsNest.add(glow);
+  for (let i = 0; i < 9; i++) {
+    const a = Math.random() * 6.28, r = 9 + Math.random() * 12;
+    const s = 1.1 + Math.random() * 1.5;
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(s, 7, 5),
+      new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.7, flatShading: true }));
+    egg.position.set(Math.cos(a) * r, s * 0.6, Math.sin(a) * r * 0.8 + 2);
+    egg.scale.y = 1.35; wsNest.add(egg);
+  }
+  scene.add(wsNest);
+
+  // --- Xenomorph mine head (south)
+  const xnNest = new THREE.Group();
+  const b2 = terrainH(NEST_XN.x, NEST_XN.z);
+  xnNest.position.set(NEST_XN.x, b2, NEST_XN.z);
+  const steel = 0x2b2f36, rust = 0x3a2f28;
+  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(22, 16, 20),
+    new THREE.MeshStandardMaterial({ color: 0x0a0c0f, roughness: 1, flatShading: true }));
+  tunnel.position.set(0, 7, -6); xnNest.add(tunnel);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(6.4, 18), new THREE.MeshBasicMaterial({ color: 0x04161c }));
+  hole.position.set(0, 5.4, 4.1); hole.rotation.y = Math.PI; xnNest.add(hole);
+  const cold = new THREE.PointLight(0x54b6ff, 22, 80, 2);
+  cold.position.set(0, 7, 8); xnNest.add(cold);
+  // headframe
+  for (const [x, z] of [[-9, 2], [9, 2], [-9, 14], [9, 14]]) {
+    const leg = box(1.1, 18, 1.1, steel, x, 9, z);
+    xnNest.add(leg);
+  }
+  xnNest.add(box(20, 0.9, 1, steel, 0, 17, 2));
+  xnNest.add(box(20, 0.9, 1, steel, 0, 17, 14));
+  xnNest.add(box(1, 0.9, 13, steel, -9, 17, 8));
+  xnNest.add(box(1, 0.9, 13, steel, 9, 17, 8));
+  xnNest.add(box(6, 5, 4, rust, 0, 20, 8));
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * 6.28, r = 6 + Math.random() * 13;
+    const blob = new THREE.Mesh(new THREE.SphereGeometry(0.9 + Math.random() * 1.3, 6, 4),
+      new THREE.MeshStandardMaterial({ color: 0x0f1216, roughness: 0.28, metalness: 0.4, flatShading: true }));
+    blob.position.set(Math.cos(a) * r, 0.6, Math.sin(a) * r - 2);
+    blob.scale.y = 0.55; xnNest.add(blob);
+  }
+  scene.add(xnNest);
+})();
+
+// ---------------------------------------------------------------- geometry kit
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const _v3 = new THREE.Vector3(), _s3 = new THREE.Vector3();
+function part(geo, color, pos, rot, scl) {
+  const g = geo.clone();
+  _e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0);
+  _q.setFromEuler(_e);
+  _v3.set(pos[0], pos[1], pos[2]);
+  _s3.set(scl ? scl[0] : 1, scl ? scl[1] : 1, scl ? scl[2] : 1);
+  _m4.compose(_v3, _q, _s3);
+  g.applyMatrix4(_m4);
+  g.deleteAttribute('uv');
+  const c = new THREE.Color(color);
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+const SPH = new THREE.SphereGeometry(1, 9, 7);
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const CONE = new THREE.ConeGeometry(1, 1, 6);
+const CYL = new THREE.CylinderGeometry(1, 1, 1, 7);
+
+/* ---------- WHITE SPIKE (The Tomorrow War): eyeless, radial fanged maw,
+   pale armored hide, row of launchable ivory quills down the spine ---------- */
+function buildWhiteSpike() {
+  const P = [];
+  const HIDE = 0xd9d4c6, DARK = 0xa89f8c, PLATE = 0xbdb5a1, QUILL = 0xf7f3e6,
+        TOOTH = 0xfffbf0, MAW = 0x2a1416, BARBEL = 0xc9bfa8;
+
+  // deep armoured chest, tapering ribcage, heavy haunch
+  P.push(part(SPH, HIDE, [0, 1.58, 0.42], [0.08, 0, 0], [0.88, 0.74, 1.0]));
+  P.push(part(SPH, HIDE, [0, 1.5, -0.5], [-0.05, 0, 0], [0.66, 0.62, 0.95]));
+  P.push(part(SPH, HIDE, [0, 1.36, -1.18], [0, 0, 0], [0.72, 0.64, 0.72]));
+  P.push(part(SPH, DARK, [0, 1.16, -0.1], [0, 0, 0], [0.58, 0.36, 1.18]));
+
+  // grasshopper-style overlapping back plates
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    P.push(part(BOX, PLATE, [0, 2.02 - t * 0.5, 0.86 - t * 2.3],
+      [-0.5 - t * 0.18, 0, 0], [0.62 - t * 0.14, 0.09, 0.44]));
+  }
+
+  // head: viperfish skull under a bony mantle, eyeless
+  P.push(part(SPH, HIDE, [0, 1.88, 1.26], [0.12, 0, 0], [0.52, 0.26, 0.52]));
+  P.push(part(SPH, HIDE, [0, 1.74, 1.44], [0.1, 0, 0], [0.36, 0.32, 0.52]));
+  P.push(part(SPH, DARK, [0, 1.6, 1.62], [0.06, 0, 0], [0.3, 0.2, 0.4]));
+  P.push(part(BOX, DARK, [0, 1.5, 1.72], [0.14, 0, 0], [0.3, 0.14, 0.44]));
+
+  // radial maw: a ring of long inward fangs
+  const NR = 12;
+  for (let i = 0; i < NR; i++) {
+    const a = (i / NR) * Math.PI * 2;
+    const r = 0.23;
+    P.push(part(CONE, TOOTH, [Math.cos(a) * r, 1.64 + Math.sin(a) * r * 0.78, 1.84],
+      [Math.PI / 2 - 0.16, 0, 0], [0.052, 0.34, 0.052]));
+  }
+  P.push(part(SPH, MAW, [0, 1.64, 1.86], [0, 0, 0], [0.2, 0.16, 0.1]));
+  for (let i = 0; i < 6; i++) {
+    const a = -1.1 + i * 0.44;
+    P.push(part(CYL, BARBEL, [Math.sin(a) * 0.36, 1.66 + Math.cos(a) * 0.18, 1.42],
+      [0.55, 0, -a * 0.7], [0.03, 0.36, 0.03]));
+  }
+
+  // two small set eyes on top of the skull
+  for (const sx of [-1, 1]) {
+    P.push(part(SPH, 0x140f0c, [sx * 0.135, 1.9, 1.5], [0, 0, 0], [0.062, 0.055, 0.07]));
+    P.push(part(SPH, 0x2a1d14, [sx * 0.135, 1.9, 1.53], [0, 0, 0], [0.034, 0.03, 0.04]));
+  }
+
+  // long rear-facing quill row down the spine
+  for (let i = 0; i < 17; i++) {
+    const t = i / 16;
+    const s = 0.7 + Math.sin(t * Math.PI) * 0.55;
+    P.push(part(CONE, QUILL, [0, 2.05 - t * 0.42 + Math.sin(t * 3.0) * 0.08, 1.05 - t * 2.7],
+      [-(0.95 + t * 0.22), 0, 0], [0.058 * s, 0.85 * s, 0.058 * s]));
+  }
+  for (let i = 1; i < 16; i += 2) {
+    const t = i / 16;
+    for (const sx of [-1, 1]) {
+      P.push(part(CONE, QUILL, [sx * 0.2, 2.0 - t * 0.42, 1.05 - t * 2.7],
+        [-0.95, 0, sx * 0.42], [0.04, 0.58, 0.04]));
+    }
+  }
+
+  // four digitigrade walking legs
+  for (const sx of [-1, 1]) {
+    P.push(part(CYL, DARK, [sx * 0.66, 1.0, 0.52], [0.35, 0, sx * 0.1], [0.19, 0.82, 0.19]));
+    P.push(part(CYL, DARK, [sx * 0.7, 0.45, 0.7], [-0.2, 0, 0], [0.13, 0.74, 0.13]));
+    P.push(part(BOX, DARK, [sx * 0.7, 0.09, 0.8], [0, 0, 0], [0.32, 0.14, 0.52]));
+    for (let k = -1; k <= 1; k++) {
+      P.push(part(CONE, TOOTH, [sx * 0.7 + k * 0.1, 0.06, 1.06], [1.42, 0, 0], [0.04, 0.18, 0.04]));
+    }
+    P.push(part(CYL, DARK, [sx * 0.6, 1.0, -1.1], [-0.5, 0, sx * -0.08], [0.2, 0.8, 0.2]));
+    P.push(part(CYL, DARK, [sx * 0.62, 0.45, -1.0], [0.3, 0, 0], [0.14, 0.72, 0.14]));
+    P.push(part(BOX, DARK, [sx * 0.62, 0.09, -0.88], [0, 0, 0], [0.3, 0.14, 0.5]));
+    for (let k = -1; k <= 1; k++) {
+      P.push(part(CONE, TOOTH, [sx * 0.62 + k * 0.095, 0.06, -0.62], [1.42, 0, 0], [0.038, 0.17, 0.038]));
+    }
+
+    // small mantis forelimbs with two long razor claws each
+    P.push(part(CYL, HIDE, [sx * 0.5, 1.62, 0.9], [0.9, 0, sx * 0.18], [0.075, 0.55, 0.075]));
+    P.push(part(CYL, HIDE, [sx * 0.56, 1.34, 1.18], [0.5, 0, 0], [0.058, 0.48, 0.058]));
+    P.push(part(CONE, TOOTH, [sx * 0.56, 1.2, 1.42], [1.35, 0, sx * 0.12], [0.045, 0.52, 0.045]));
+    P.push(part(CONE, TOOTH, [sx * 0.62, 1.22, 1.38], [1.28, 0, sx * 0.34], [0.04, 0.44, 0.04]));
+
+    // twin tentacles from the flanks just ahead of the hind legs, each tipped with a 3-digit grasper
+    let ty = 1.34, tz = -0.95, tr = 0.15;
+    for (let i = 0; i < 8; i++) {
+      P.push(part(CYL, DARK, [sx * (0.58 - i * 0.035), ty, tz], [0.26 - i * 0.06, 0, 0], [tr, 0.34, tr]));
+      ty += 0.115 - i * 0.013; tz -= 0.27; tr *= 0.9;
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = -0.62 + k * 0.62;
+      P.push(part(CONE, TOOTH, [sx * 0.33 + Math.sin(a) * 0.09, ty - 0.02, tz + Math.cos(a) * 0.07],
+        [1.75, 0, a * 0.55], [0.036, 0.3, 0.036]));
+    }
+  }
+
+  const g = mergeGeometries(P, false);
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ---------- XENOMORPH (Alien): eyeless elongated dome, biomechanical
+   ribbing, four dorsal tubes, barbed tail, acid blood ---------- */
+function buildXenomorph(opts = {}) {
+  const big = opts.big || 1;
+  const P = [];
+  const CHITIN = opts.chitin || 0x18202b, DEEP = 0x0b1016, RIB = 0x24313e, TEETH = 0xb9b2a3;
+
+  // gaunt ribbed torso
+  P.push(part(SPH, CHITIN, [0, 1.46, -0.02], [0.12, 0, 0], [0.4, 0.66, 0.44]));
+  P.push(part(SPH, DEEP, [0, 1.0, -0.06], [0, 0, 0], [0.32, 0.3, 0.32]));
+  for (let i = 0; i < 7; i++) {
+    const y = 1.14 + i * 0.1;
+    const w = 0.5 - i * 0.03;
+    P.push(part(BOX, RIB, [0, y, 0.29], [0.12, 0, 0], [w, 0.055, 0.12]));
+    for (const sx of [-1, 1]) {
+      P.push(part(BOX, RIB, [sx * w * 0.5, y, 0.14], [0.12, 0, sx * 0.55], [0.07, 0.05, 0.3]));
+    }
+  }
+  // shoulder caps
+  for (const sx of [-1, 1]) {
+    P.push(part(SPH, CHITIN, [sx * 0.44, 1.74, 0.0], [0, 0, 0], [0.2, 0.18, 0.22]));
+  }
+  // neck
+  P.push(part(CYL, CHITIN, [0, 1.88, 0.2], [0.6, 0, 0], [0.15, 0.34, 0.15]));
+
+  // the signature elongated eyeless dome, swept back over the shoulders
+  P.push(part(SPH, CHITIN, [0, 2.06, 0.45], [-0.12, 0, 0], [0.25, 0.3, 1.15]));
+  P.push(part(SPH, DEEP, [0, 2.0, 0.2], [-0.12, 0, 0], [0.2, 0.24, 0.85]));
+
+  // jaw and inner pharyngeal jaw
+  P.push(part(BOX, DEEP, [0, 1.84, 1.06], [0.14, 0, 0], [0.26, 0.16, 0.52]));
+  P.push(part(CONE, TEETH, [0, 1.84, 1.38], [1.57, 0, 0], [0.05, 0.26, 0.05]));
+  for (const sx of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      P.push(part(CONE, TEETH, [sx * 0.095, 1.8 + k * 0.035, 1.12 + k * 0.11], [1.25, 0, 0], [0.022, 0.11, 0.022]));
+    }
+  }
+
+  // FOUR dorsal tubes on the upper back, angled up and back
+  P.push(part(CYL, DEEP, [0.18, 1.9, -0.42], [-0.8, 0, 0.14], [0.088, 0.9, 0.088]));
+  P.push(part(CYL, DEEP, [-0.18, 1.9, -0.42], [-0.8, 0, -0.14], [0.088, 0.9, 0.088]));
+  P.push(part(CYL, DEEP, [0.38, 1.82, -0.4], [-0.8, 0, 0.4], [0.075, 0.76, 0.075]));
+  P.push(part(CYL, DEEP, [-0.38, 1.82, -0.4], [-0.8, 0, -0.4], [0.075, 0.76, 0.075]));
+
+  for (const sx of [-1, 1]) {
+    // long skeletal arms, reaching to the knees
+    P.push(part(CYL, CHITIN, [sx * 0.52, 1.34, 0.12], [0.28, 0, sx * 0.4], [0.1, 0.86, 0.1]));
+    P.push(part(SPH, DEEP, [sx * 0.6, 0.94, 0.28], [0, 0, 0], [0.1, 0.1, 0.1]));
+    P.push(part(CYL, CHITIN, [sx * 0.66, 0.58, 0.44], [-0.4, 0, sx * 0.12], [0.085, 0.8, 0.085]));
+    P.push(part(SPH, DEEP, [sx * 0.68, 0.22, 0.6], [0, 0, 0], [0.09, 0.09, 0.11]));
+    for (let k = 0; k < 6; k++) {
+      const a = -0.75 + k * 0.3;
+      P.push(part(CONE, DEEP, [sx * 0.68 + Math.sin(a) * 0.11, 0.14, 0.66 + Math.cos(a) * 0.09],
+        [1.25, 0, a * 0.45], [0.026, 0.3, 0.026]));
+    }
+    // digitigrade legs with raised heel
+    P.push(part(CYL, CHITIN, [sx * 0.28, 0.72, -0.22], [-0.5, 0, sx * 0.08], [0.15, 0.8, 0.15]));
+    P.push(part(SPH, DEEP, [sx * 0.3, 0.36, -0.02], [0, 0, 0], [0.1, 0.1, 0.1]));
+    P.push(part(CYL, CHITIN, [sx * 0.32, 0.4, 0.14], [0.55, 0, 0], [0.1, 0.75, 0.1]));
+    P.push(part(BOX, DEEP, [sx * 0.32, 0.08, 0.32], [0, 0, 0], [0.24, 0.12, 0.55]));
+    for (let k = -1; k <= 1; k++) {
+      P.push(part(CONE, DEEP, [sx * 0.32 + k * 0.08, 0.05, 0.62], [1.35, 0, 0], [0.033, 0.21, 0.033]));
+    }
+  }
+
+  // long prehensile tail, arcing up behind to shoulder height
+  let ty = 1.15, tz = -0.5, tr = 0.13;
+  for (let i = 0; i < 9; i++) {
+    P.push(part(CYL, CHITIN, [0, ty, tz], [0.5 - i * 0.08, 0, 0], [tr, 0.4, tr]));
+    ty += 0.055 + i * 0.005; tz -= 0.28; tr *= 0.91;
+  }
+  P.push(part(CONE, DEEP, [0, ty + 0.06, tz - 0.06], [0.7, 0, 0], [0.075, 0.5, 0.03]));
+
+  if (opts.warrior) {
+    for (const sx of [-1, 1]) {
+      P.push(part(BOX, RIB, [sx * 0.52, 1.84, 0.0], [0, 0, sx * 0.35], [0.34, 0.09, 0.52]));
+    }
+    P.push(part(CONE, RIB, [0, 2.26, 0.9], [0.3, 0, 0], [0.07, 0.42, 0.07]));
+  }
+
+  if (opts.queen) {
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      P.push(part(CONE, DEEP, [0, 2.36 + Math.sin(t * 3) * 0.1, 1.1 - t * 1.2], [0.35, 0, 0], [0.07, 0.52 - t * 0.2, 0.07]));
+    }
+    P.push(part(SPH, CHITIN, [0, 1.4, -1.15], [-0.2, 0, 0], [0.85, 0.9, 1.25]));
+    P.push(part(SPH, DEEP, [0, 1.35, -1.9], [0, 0, 0], [0.42, 0.5, 0.7]));
+    for (const sx of [-1, 1]) {
+      P.push(part(CYL, RIB, [sx * 0.55, 1.1, -0.6], [0.3, 0, sx * 0.7], [0.11, 1.0, 0.11]));
+    }
+  }
+
+  const g = mergeGeometries(P, false);
+  if (big !== 1) g.scale(big, big, big);
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ---------- HYBRID: White Spike host, xenomorph embryo ---------- */
+function buildHybrid() {
+  const P = [];
+  const HIDE = 0xbfc4b4, DARK = 0x1a2228, ACID = 0xa8ff6b, QUILL = 0xe8ffd6;
+  P.push(part(SPH, HIDE, [0, 1.5, -0.1], [-0.07, 0, 0], [0.7, 0.6, 1.32]));
+  P.push(part(SPH, HIDE, [0, 1.64, 0.62], [0.06, 0, 0], [0.84, 0.68, 0.64]));
+  P.push(part(SPH, DARK, [0, 1.26, 0.1], [0, 0, 0], [0.6, 0.36, 1.1]));
+  // xenomorph dome instead of maw
+  P.push(part(CYL, DARK, [0, 1.86, 1.12], [0.6, 0, 0], [0.17, 0.4, 0.17]));
+  P.push(part(SPH, DARK, [0, 1.94, 1.42], [0.2, 0, 0], [0.3, 0.32, 0.9]));
+  P.push(part(BOX, DARK, [0, 1.78, 1.95], [0.1, 0, 0], [0.28, 0.16, 0.42]));
+  P.push(part(CONE, ACID, [0, 1.78, 2.2], [1.57, 0, 0], [0.06, 0.24, 0.06]));
+  // acid seams along the flanks
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    P.push(part(CYL, ACID, [0, 1.66 - t * 0.3, 0.9 - t * 2.1], [1.57, 0, 0], [0.035, 0.3, 0.035]));
+  }
+  // quills, xenomorph-black
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12;
+    const z = 0.95 - t * 2.2, y = 2.0 - t * 0.4;
+    P.push(part(CONE, QUILL, [0, y, z], [-0.62 - t * 0.25, 0, 0], [0.075, 0.7, 0.075]));
+  }
+  for (const sx of [-1, 1]) {
+    P.push(part(CYL, DARK, [sx * 0.58, 1.16, 0.62], [0.34, 0, sx * 0.1], [0.18, 0.9, 0.18]));
+    P.push(part(CYL, DARK, [sx * 0.62, 0.58, 0.78], [-0.16, 0, 0], [0.12, 0.8, 0.12]));
+    P.push(part(BOX, DARK, [sx * 0.62, 0.14, 0.86], [0, 0, 0], [0.32, 0.14, 0.52]));
+    P.push(part(CYL, DARK, [sx * 0.54, 1.1, -0.86], [-0.46, 0, sx * -0.08], [0.2, 0.82, 0.2]));
+    P.push(part(CYL, DARK, [sx * 0.56, 0.54, -0.98], [0.26, 0, 0], [0.13, 0.74, 0.13]));
+    P.push(part(BOX, DARK, [sx * 0.56, 0.13, -0.86], [0, 0, 0], [0.3, 0.13, 0.48]));
+  }
+  let ty = 1.46, tz = -1.42, tr = 0.17;
+  for (let i = 0; i < 9; i++) {
+    P.push(part(CYL, DARK, [0, ty, tz], [0.34 - i * 0.06, 0, 0], [tr, 0.42, tr]));
+    ty += 0.16 - i * 0.018; tz -= 0.4; tr *= 0.9;
+  }
+  P.push(part(CONE, ACID, [0, ty, tz], [1.9, 0, 0], [0.06, 0.44, 0.06]));
+  const g = mergeGeometries(P, false);
+  g.computeVertexNormals();
+  return g;
+}
+
+// ================================================================ UNIT TYPES
+const TYPES = {
+  ws_soldier: {
+    side: SIDE.WS, geo: 'wsSoldier', hp: 220, spd: 11.5, dmg: 24, range: 3.4, rate: 0.9,
+    armor: 0.25, aggro: 26, ring: 2.0, label: 'Soldier',
+    ranged: { range: 30, dmg: 14, n: 3, cd: 6, spd: 78 }
+  },
+  ws_matriarch: {
+    side: SIDE.WS, geo: 'wsMatriarch', hp: 5200, spd: 5.6, dmg: 80, range: 5.2, rate: 1.2,
+    armor: 0.42, aggro: 32, ring: 4.4, label: 'Matriarch', hq: true
+  },
+  xn_drone: {
+    side: SIDE.XN, geo: 'xnDrone', hp: 150, spd: 14.5, dmg: 40, range: 2.9, rate: 0.7,
+    armor: 0, aggro: 30, ring: 1.8, label: 'Drone', acid: 9, stealth: true
+  },
+  xn_warrior: {
+    side: SIDE.XN, geo: 'xnWarrior', hp: 330, spd: 12.2, dmg: 58, range: 3.1, rate: 0.95,
+    armor: 0.12, aggro: 30, ring: 2.4, label: 'Warrior', acid: 12, stealth: true
+  },
+  xn_queen: {
+    side: SIDE.XN, geo: 'xnQueen', hp: 5800, spd: 5.0, dmg: 95, range: 5.6, rate: 1.4,
+    armor: 0.2, aggro: 34, ring: 4.6, label: 'Queen', hq: true, acid: 14
+  },
+  xn_hybrid: {
+    side: SIDE.XN, geo: 'xnHybrid', hp: 700, spd: 12.5, dmg: 52, range: 3.2, rate: 0.85,
+    armor: 0.3, aggro: 32, ring: 2.6, label: 'Hybrid', acid: 14,
+    ranged: { range: 34, dmg: 20, n: 2, cd: 5, spd: 82 }
+  }
+};
+
+// ================================================================ INSTANCED RENDER
+const matBone = new THREE.MeshLambertMaterial({
+  vertexColors: true, flatShading: true
+});
+const matChitin = new THREE.MeshPhongMaterial({
+  vertexColors: true, flatShading: true, shininess: 85, specular: 0x6b8fa0
+});
+
+const GEOS = {
+  wsSoldier: buildWhiteSpike(),
+  wsMatriarch: buildWhiteSpike(),
+  xnDrone: buildXenomorph(),
+  xnWarrior: buildXenomorph({ warrior: true }),
+  xnQueen: buildXenomorph({ queen: true }),
+  xnHybrid: buildHybrid()
+};
+GEOS.wsMatriarch.scale(1.85, 1.85, 1.85);
+GEOS.wsMatriarch.computeVertexNormals();
+GEOS.xnWarrior.scale(1.28, 1.28, 1.28);
+GEOS.xnWarrior.computeVertexNormals();
+GEOS.xnQueen.scale(1.72, 1.72, 1.72);
+GEOS.xnQueen.computeVertexNormals();
+GEOS.xnHybrid.scale(1.3, 1.3, 1.3);
+GEOS.xnHybrid.computeVertexNormals();
+
+const CAP = { wsSoldier: 340, wsMatriarch: 2, xnDrone: 220, xnWarrior: 90, xnQueen: 2, xnHybrid: 16 };
+const IM = {};
+for (const k in GEOS) {
+  const gm2 = (k.startsWith('xn') && k !== 'xnHybrid') ? matChitin : matBone;
+  const im = new THREE.InstancedMesh(GEOS[k], gm2, CAP[k]);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  im.frustumCulled = false;
+  im.count = 0;
+  scene.add(im);
+  IM[k] = im;
+}
+
+// health / selection rings
+const RING_CAP = 600;
+const ringMesh = new THREE.InstancedMesh(
+  new THREE.RingGeometry(0.86, 1.0, 22).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ vertexColors: false, transparent: true, opacity: 0.85, depthWrite: false }),
+  RING_CAP
+);
+ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ringMesh.frustumCulled = false;
+ringMesh.count = 0;
+scene.add(ringMesh);
+
+// projectiles (quill volleys)
+const PROJ_CAP = 500;
+const projMesh = new THREE.InstancedMesh(
+  new THREE.ConeGeometry(0.16, 1.1, 5).rotateX(Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0xf6f1e2, emissive: 0x6a6250, emissiveIntensity: 0.5, roughness: 0.4 }),
+  PROJ_CAP
+);
+projMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+projMesh.frustumCulled = false;
+projMesh.count = 0;
+scene.add(projMesh);
+
+// ================================================================ STATE
+const G = {
+  units: [], corpses: [], projs: [],
+  nextId: 1, time: 0, day: 30, paused: false, over: false,
+  playerSide: null, running: false, observer: false, aiHoldSide: { ws: true, xn: true },
+  spawnWS: 0, spawnXN: 0, spawnWarrior: 0,
+  hosts: 900, eggs: 0,
+  stats: { wsKilled: 0, xnKilled: 0, hybrids: 0, peakWS: 0, peakXN: 0 },
+  abilities: {}
+};
+
+const dummy = new THREE.Object3D();
+const tmpCol = new THREE.Color();
+
+function spawn(typeKey, side, x, z, opts = {}) {
+  const t = TYPES[typeKey];
+  if (G.units.length > 900) return null;
+  const u = {
+    id: G.nextId++, side: side || t.side, type: typeKey, t,
+    x, z, y: terrainH(x, z), rot: opts.rot || 0,
+    hp: t.hp, maxHp: t.hp, cd: Math.random() * t.rate, rcd: 1 + Math.random() * 2,
+    targetId: 0, order: null, gait: Math.random() * 6.28, moving: false,
+    stealthT: 0, flash: 0, dead: false, sel: false, aggroT: 0
+  };
+  if (opts.hpFrac) u.hp = t.hp * opts.hpFrac;
+  G.units.push(u);
+  BYID.set(u.id, u);
+  return u;
+}
+
+const BYID = new Map();
+function unitById(id) { return BYID.get(id) || null; }
+
+// ================================================================ SPATIAL GRID
+const CELL = 24, GC = 20, GR = 16;
+const gridBuckets = new Array(GC * GR);
+for (let i = 0; i < gridBuckets.length; i++) gridBuckets[i] = [];
+function gridIdx(x, z) {
+  let cx = Math.floor((x + 240) / CELL), cz = Math.floor((z + 192) / CELL);
+  cx = Math.max(0, Math.min(GC - 1, cx)); cz = Math.max(0, Math.min(GR - 1, cz));
+  return cx * GR + cz;
+}
+function gridRebuild() {
+  for (let i = 0; i < gridBuckets.length; i++) gridBuckets[i].length = 0;
+  for (let i = 0; i < G.units.length; i++) {
+    const u = G.units[i];
+    if (!u.dead) gridBuckets[gridIdx(u.x, u.z)].push(u);
+  }
+}
+const _near = [];
+function gridNear(x, z, radius) {
+  _near.length = 0;
+  const r = Math.ceil(radius / CELL);
+  const cx = Math.floor((x + 240) / CELL), cz = Math.floor((z + 192) / CELL);
+  for (let i = -r; i <= r; i++) {
+    for (let j = -r; j <= r; j++) {
+      const a = cx + i, b = cz + j;
+      if (a < 0 || b < 0 || a >= GC || b >= GR) continue;
+      const bucket = gridBuckets[a * GR + b];
+      for (let k = 0; k < bucket.length; k++) _near.push(bucket[k]);
+    }
+  }
+  return _near;
+}
+
+// ================================================================ COMBAT
+function dist2(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz; }
+
+function damage(u, amount, srcSide) {
+  if (u.dead) return;
+  const armor = u.t.armor || 0;
+  u.hp -= amount * (1 - armor);
+  u.flash = 1;
+  if (u.hp <= 0) kill(u, srcSide);
+}
+
+function kill(u, bySide) {
+  if (u.dead) return;
+  u.dead = true;
+  u.hp = 0;
+  BYID.delete(u.id);
+  if (u.side === SIDE.WS) G.stats.wsKilled++; else G.stats.xnKilled++;
+  if (u.type === 'ws_soldier' || u.type === 'ws_matriarch') {
+    G.corpses.push({ x: u.x, z: u.z, t: G.time, side: SIDE.WS });
+    if (G.corpses.length > 40) G.corpses.shift();
+  }
+  // acid splash on death
+  if (u.t.acid) {
+    const near = gridNear(u.x, u.z, 4.5);
+    for (const o of near) {
+      if (o.side === SIDE.WS && !o.dead && dist2(o, u) < 22) damage(o, u.t.acid * 2.0, SIDE.XN);
+    }
+    spawnAcidPuff(u.x, u.z, u.t.acid > 8);
+  }
+}
+
+const acidPuffs = [];
+function spawnAcidPuff(x, z, big) {
+  acidPuffs.push({ x, z, t: 0, life: big ? 1.1 : 0.75, r: big ? 5 : 3.2, big });
+}
+const puffGeo = new THREE.SphereGeometry(1, 8, 6);
+const puffMat = new THREE.MeshBasicMaterial({ color: 0x9dff62, transparent: true, opacity: 0.5, depthWrite: false });
+const puffMesh = new THREE.InstancedMesh(puffGeo, puffMat, 60);
+puffMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+puffMesh.frustumCulled = false;
+puffMesh.count = 0;
+scene.add(puffMesh);
+
+function fireVolley(u, target) {
+  const r = u.t.ranged;
+  for (let i = 0; i < r.n; i++) {
+    if (G.projs.length >= PROJ_CAP) break;
+    const spread = (i - (r.n - 1) / 2) * 0.055;
+    const dx = target.x - u.x, dz = target.z - u.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const px = -dz / d, pz = dx / d;
+    G.projs.push({
+      x: u.x + px * (i - 1) * 0.7, z: u.z + pz * (i - 1) * 0.7,
+      y: u.y + 1.7,
+      vx: (dx / d + px * spread) * r.spd,
+      vz: (dz / d + pz * spread) * r.spd,
+      vy: 4.5,
+      dmg: r.dmg, side: u.side, life: 1.4, tx: target.x, tz: target.z, tid: target.id
+    });
+  }
+}
+
+function meleeHit(att, def, dmgOverride) {
+  damage(def, dmgOverride || att.t.dmg, att.side);
+  def.flash = 1;
+  // acid blood: anything that bites a xenomorph pays for it
+  if (def.t.acid && att.side === SIDE.WS) damage(att, def.t.acid, SIDE.XN);
+  if (def.t.stealth) def.stealthT = 2.0;
+}
+
+// ================================================================ HELPERS
+function lerpAngle(a, b, t) {
+  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * Math.min(1, t);
+}
+function countSide(side) {
+  let n = 0;
+  for (const u of G.units) if (!u.dead && u.side === side) n++;
+  return n;
+}
+function findEnemy(u, radius) {
+  const near = gridNear(u.x, u.z, radius);
+  let best = null, bd = radius * radius;
+  for (const o of near) {
+    if (o.dead || o.side === u.side) continue;
+    const d = dist2(u, o);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function spawnNear(type, side, nest, spread, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, r = rand(2, spread);
+    spawn(type, side, nest.x + Math.cos(a) * r, nest.z + Math.sin(a) * r);
+  }
+}
+
+// ================================================================ ABILITIES
+const ABILITIES = {
+  ws: [
+    {
+      key: '1', name: 'Feeding Frenzy', cd: 45, t: 0,
+      act() { G.frenzyT = 10; toast('FEEDING FRENZY'); }
+    },
+    {
+      key: '2', name: 'Brood Surge', cd: 50, t: 0,
+      act() { spawnNear('ws_soldier', SIDE.WS, NEST_WS, 16, 10); toast('TEN SPIKES HATCH'); }
+    }
+  ],
+  xn: [
+    {
+      key: '1', name: 'Tunnel Ambush', cd: 42, t: 0,
+      act() {
+        const p = cursorGround();
+        if (G.hosts < 6) { toast('NO HOSTS LEFT'); return false; }
+        G.hosts -= 6;
+        spawnNear('xn_drone', SIDE.XN, p, 6, 6);
+        for (let i = 0; i < 6; i++) spawnAcidPuff(p.x + rand(-4, 4), p.z + rand(-4, 4), false);
+        toast('AMBUSH FROM THE TUNNELS');
+      }
+    },
+    {
+      key: '2', name: 'Hybridize', cd: 40, t: 0,
+      act() {
+        const p = cursorGround();
+        let best = -1, bd = 45 * 45;
+        for (let i = 0; i < G.corpses.length; i++) {
+          const c = G.corpses[i];
+          const d = (c.x - p.x) ** 2 + (c.z - p.z) ** 2;
+          if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) { toast('NO WHITE SPIKE HOST NEAR'); return false; }
+        const c = G.corpses[best];
+        G.corpses.splice(best, 1);
+        spawn('xn_hybrid', SIDE.XN, c.x, c.z);
+        G.stats.hybrids++;
+        for (let i = 0; i < 8; i++) spawnAcidPuff(c.x + rand(-3, 3), c.z + rand(-3, 3), true);
+        toast('HOST TAKEN · HYBRID EMERGES');
+      }
+    }
+  ]
+};
+
+let toastT = 0;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on'); toastT = 2.4;
+}
+
+// ================================================================ UNIT UPDATE
+function updateUnit(u, dt) {
+  if (u.dead) return;
+  u.flash = Math.max(0, u.flash - dt * 3.5);
+  if (u.stealthT > 0) u.stealthT -= dt;
+  u.cd -= dt;
+  if (u.t.ranged) u.rcd -= dt;
+
+  let tgt = u.targetId ? unitById(u.targetId) : null;
+  if (tgt && tgt.dead) { tgt = null; u.targetId = 0; }
+
+  let destX = null, destZ = null;
+  const aiHold = G.observer
+    ? (G.aiHoldSide[u.side] && !u.t.hq)
+    : ((u.side !== G.playerSide) && G.aiHold && !u.t.hq);
+
+  if (!tgt) {
+    const e = findEnemy(u, aiHold ? 11 : u.t.aggro);
+    if (e) { tgt = e; u.targetId = e.id; }
+  }
+
+  if (!tgt) {
+    if (u.order && u.order.type === 'move') {
+      destX = u.order.x; destZ = u.order.z;
+      if (Math.hypot(destX - u.x, destZ - u.z) < 3.5) { u.order = null; destX = null; destZ = null; }
+    } else if (aiHold) {
+      const nest = u.side === SIDE.WS ? NEST_WS : NEST_XN;
+      const dir = u.side === SIDE.WS ? 1 : -1;
+      destX = nest.x + ((u.id % 9) - 4) * 5;
+      destZ = nest.z + dir * (26 + (u.id % 5) * 6);
+    } else {
+      const nest = u.side === SIDE.WS ? NEST_XN : NEST_WS;
+      destX = nest.x + ((u.id % 9) - 4) * 4.5;
+      destZ = nest.z + ((u.id % 5) - 2) * 4.5;
+    }
+  } else {
+    const d = Math.hypot(tgt.x - u.x, tgt.z - u.z);
+    if (d > u.t.range + tgt.t.ring * 0.55) { destX = tgt.x; destZ = tgt.z; }
+  }
+
+  if (destX !== null) {
+    let dx = destX - u.x, dz = destZ - u.z;
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d; dz /= d;
+    const near = gridNear(u.x, u.z, 5);
+    let sx = 0, sz = 0;
+    for (const o of near) {
+      if (o === u || o.dead || o.side !== u.side) continue;
+      const ox = u.x - o.x, oz = u.z - o.z;
+      const od = Math.hypot(ox, oz);
+      const rad = (u.t.ring + o.t.ring) * 0.62;
+      if (od < rad && od > 0.0001) { sx += (ox / od) * (rad - od); sz += (oz / od) * (rad - od); }
+    }
+    let spd = u.t.spd;
+    if (u.side === SIDE.WS && u.z < -10) spd *= 1.15;
+    if (u.side === SIDE.XN && u.z > 50) spd *= 1.25;
+    if (u.y < -5.0) spd *= 0.55;
+    if (u.side === SIDE.WS && G.frenzyT > 0) spd *= 1.55;
+    u.x += (dx * spd + sx * 3.2) * dt;
+    u.z += (dz * spd + sz * 3.2) * dt;
+    u.moving = true;
+    u.gait += dt * (5 + spd * 0.5);
+    u.rot = lerpAngle(u.rot, Math.atan2(dx, dz), dt * 6);
+  } else {
+    u.moving = false;
+    if (tgt) u.rot = lerpAngle(u.rot, Math.atan2(tgt.x - u.x, tgt.z - u.z), dt * 8);
+  }
+
+  u.x = Math.max(-195, Math.min(195, u.x));
+  u.z = Math.max(-145, Math.min(145, u.z));
+  u.y = terrainH(u.x, u.z);
+
+  if (tgt && !tgt.dead) {
+    const d = Math.hypot(tgt.x - u.x, tgt.z - u.z);
+    if (d <= u.t.range + tgt.t.ring * 0.5 && u.cd <= 0) {
+      let dmg = u.t.dmg;
+      if (u.side === SIDE.WS && G.frenzyT > 0) dmg *= 1.4;
+      if (u.side === SIDE.XN && u.z > 40) dmg *= 1.3;
+      meleeHit(u, tgt, dmg);
+      u.cd = u.t.rate;
+    }
+    if (u.t.ranged && d <= u.t.ranged.range && u.rcd <= 0) {
+      fireVolley(u, tgt);
+      u.rcd = u.t.ranged.cd;
+    }
+  }
+}
+
+// ================================================================ STEP
+function step(dt) {
+  G.time += dt;
+  G.day = 30 + Math.floor(G.time / 6);
+  if (G.frenzyT > 0) G.frenzyT -= dt;
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) document.getElementById('toast').classList.remove('on'); }
+
+  gridRebuild();
+  for (const u of G.units) updateUnit(u, dt);
+
+  // projectiles
+  for (let i = G.projs.length - 1; i >= 0; i--) {
+    const p = G.projs[i];
+    p.life -= dt;
+    p.x += p.vx * dt; p.z += p.vz * dt;
+    p.vy -= 26 * dt; p.y += p.vy * dt;
+    const gh = terrainH(p.x, p.z) + 0.35;
+    if (p.y < gh) p.y = gh;
+    const near = gridNear(p.x, p.z, 6);
+    for (const o of near) {
+      if (o.dead || o.side === p.side) continue;
+      const dx = o.x - p.x, dz = o.z - p.z;
+      const rr = o.t.ring * 0.55 + 0.6;
+      if (dx * dx + dz * dz < rr * rr) {
+        if (o.t.stealth && o.stealthT <= 0 && Math.random() < 0.5) { p.life = -1; break; }
+        damage(o, p.dmg, p.side); o.flash = 1;
+        p.life = -1; break;
+      }
+    }
+    if (p.life <= 0 || Math.abs(p.x) > 215 || Math.abs(p.z) > 165) G.projs.splice(i, 1);
+  }
+
+  // acid puffs
+  for (let i = acidPuffs.length - 1; i >= 0; i--) {
+    acidPuffs[i].t += dt;
+    if (acidPuffs[i].t > acidPuffs[i].life) acidPuffs.splice(i, 1);
+  }
+
+  // spawning
+  const wsHq = G.units.find(u => !u.dead && u.type === 'ws_matriarch');
+  const xnHq = G.units.find(u => !u.dead && u.type === 'xn_queen');
+  const wsN = countSide(SIDE.WS), xnN = countSide(SIDE.XN);
+  G.stats.peakWS = Math.max(G.stats.peakWS, wsN);
+  G.stats.peakXN = Math.max(G.stats.peakXN, xnN);
+
+  if (wsHq && wsN < 165) {
+    G.spawnWS -= dt;
+    if (G.spawnWS <= 0) {
+      G.spawnWS = Math.max(0.14, 0.28 - Math.max(0, G.day - 30) * 0.004);
+      spawnNear('ws_soldier', SIDE.WS, NEST_WS, 18, 1);
+    }
+  }
+  if (xnHq && G.hosts > 0 && xnN < 135) {
+    G.spawnXN -= dt;
+    if (G.spawnXN <= 0) {
+      G.spawnXN = 0.22;
+      G.hosts--;
+      spawnNear(Math.random() < 0.22 ? 'xn_warrior' : 'xn_drone', SIDE.XN, NEST_XN, 16, 1);
+    }
+  }
+
+  // ability cooldowns
+  for (const side in ABILITIES) for (const a of ABILITIES[side]) if (a.t > 0) a.t -= dt;
+
+  // observer mode: both broods run their own war councils
+  if (G.observer && !G.over) {
+    G.aiHoldSide.ws = wsN < 8 && G.time < 34;
+    G.aiHoldSide.xn = xnN < 8 && G.time < 34;
+    G.aiTimer = (G.aiTimer || 0) - dt;
+    if (G.aiTimer <= 0) {
+      G.aiTimer = 16 + Math.random() * 12;
+      for (const sd of [SIDE.WS, SIDE.XN]) {
+        if (countSide(sd) < 9) continue;
+        const ab = ABILITIES[sd].find(a => a.t <= 0);
+        if (!ab) continue;
+        if (sd === SIDE.XN && ab.key === '2') {
+          if (G.corpses.length) {
+            const c = G.corpses[(Math.random() * G.corpses.length) | 0];
+            G.corpses.splice(G.corpses.indexOf(c), 1);
+            spawn('xn_hybrid', SIDE.XN, c.x, c.z); G.stats.hybrids++;
+            for (let i = 0; i < 8; i++) spawnAcidPuff(c.x + rand(-3, 3), c.z + rand(-3, 3), true);
+            ab.t = ab.cd; caption('A WHITE SPIKE CORPSE RISES AS A HYBRID');
+          }
+        } else if (sd === SIDE.XN && ab.key === '1') {
+          if (G.hosts > 40) {
+            G.hosts -= 6;
+            spawnNear('xn_drone', SIDE.XN, NEST_WS, 14, 6);
+            ab.t = ab.cd; caption('THE HIVE SURFACES BEHIND THE SWARM');
+          }
+        } else { ab.t = ab.cd; ab.act(); }
+      }
+    }
+    observerCaptions(wsN, xnN);
+  }
+
+  // enemy AI: hold and mass, then commit
+  if (!G.over && !G.observer) {
+    const enemySide = G.playerSide === SIDE.WS ? SIDE.XN : SIDE.WS;
+    const enemyN = countSide(enemySide);
+    G.aiHold = enemyN < 8;
+    G.aiTimer = (G.aiTimer || 0) - dt;
+    if (G.aiTimer <= 0) {
+      G.aiTimer = 20 + Math.random() * 14;
+      const ab = ABILITIES[enemySide].find(a => a.t <= 0);
+      if (ab && enemyN > 8) { ab.t = ab.cd; if (ab.key === '2' && enemySide === SIDE.XN) { /* AI hybridizes at its own corpses */ } else ab.act(); }
+    }
+  }
+
+  // cleanup
+  if (G.units.length && Math.random() < 0.1) {
+    G.units = G.units.filter(u => !u.dead);
+    sel = sel.filter(u => !u.dead);
+  }
+
+  checkEnd();
+}
+
+function checkEnd() {
+  if (G.over) return;
+  const wsHq = G.units.some(u => !u.dead && u.type === 'ws_matriarch');
+  const xnHq = G.units.some(u => !u.dead && u.type === 'xn_queen');
+  if (!wsHq) endGame(SIDE.XN);
+  else if (!xnHq) endGame(SIDE.WS);
+}
+
+// ================================================================ INSTANCE SYNC
+let sel = [];
+const _c = new THREE.Color();
+const COL_OK = new THREE.Color(0x6fe0a8);
+const COL_MID = new THREE.Color(0xe0d06f);
+const COL_BAD = new THREE.Color(0xe05a4a);
+const COL_SEL = new THREE.Color(0x9df6ff);
+const COL_ENEMY = new THREE.Color(0xd8382a);
+
+function syncInstances() {
+  for (const k in IM) IM[k].count = 0;
+  ringMesh.count = 0;
+  let ri = 0;
+
+  for (const u of G.units) {
+    if (u.dead) continue;
+    const im = IM[u.t.geo];
+    if (!im || im.count >= CAP[u.t.geo]) continue;
+    const i = im.count++;
+    const bob = Math.sin(u.gait) * (u.moving ? 0.11 : 0.035);
+    dummy.position.set(u.x, u.y + bob, u.z);
+    dummy.rotation.set(Math.sin(u.gait * 2) * (u.moving ? 0.045 : 0.01), u.rot, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix);
+    // damage flash
+    const f = u.flash;
+    _c.setRGB(1 + f * 1.6, 1 - f * 0.45, 1 - f * 0.45);
+    im.setColorAt(i, _c);
+
+    // ring
+    if (ri < RING_CAP) {
+      const frac = Math.max(0, u.hp / u.maxHp);
+      dummy.position.set(u.x, u.y + 0.16, u.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(u.t.ring * (u.sel ? 1.28 : 1));
+      dummy.updateMatrix();
+      ringMesh.setMatrixAt(ri, dummy.matrix);
+      if (u.sel) _c.copy(COL_SEL);
+      else if (u.side === G.playerSide) {
+        _c.copy(COL_BAD).lerp(COL_MID, Math.min(1, frac * 2)).lerp(COL_OK, Math.max(0, frac * 2 - 1));
+      } else _c.copy(COL_ENEMY).multiplyScalar(0.5 + frac * 0.5);
+      ringMesh.setColorAt(ri, _c);
+      ri++;
+    }
+  }
+  ringMesh.count = ri;
+  for (const k in IM) {
+    IM[k].instanceMatrix.needsUpdate = true;
+    if (IM[k].instanceColor) IM[k].instanceColor.needsUpdate = true;
+  }
+  ringMesh.instanceMatrix.needsUpdate = true;
+  if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
+
+  // projectiles
+  let pi = 0;
+  for (const p of G.projs) {
+    if (pi >= PROJ_CAP) break;
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.rotation.set(0, Math.atan2(p.vx, p.vz), Math.atan2(p.vy, Math.hypot(p.vx, p.vz)) * 0.6);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    projMesh.setMatrixAt(pi++, dummy.matrix);
+  }
+  projMesh.count = pi;
+  projMesh.instanceMatrix.needsUpdate = true;
+
+  // acid puffs
+  let ai = 0;
+  for (const p of acidPuffs) {
+    if (ai >= 60) break;
+    const k = p.t / p.life;
+    dummy.position.set(p.x, terrainH(p.x, p.z) + 1.4, p.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(p.r * (0.35 + k * 0.9));
+    dummy.updateMatrix();
+    puffMesh.setMatrixAt(ai++, dummy.matrix);
+  }
+  puffMesh.count = ai;
+  puffMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ================================================================ DOCUMENTARY
+const capEl = document.getElementById('cap');
+const capSeen = {};
+let capT = 0, capQ = [];
+function caption(text) {
+  if (!G.observer) return;
+  capQ.push(text);
+}
+function pumpCaption(dt) {
+  capT -= dt;
+  if (capT <= 0 && capQ.length) {
+    capEl.textContent = capQ.shift();
+    capEl.classList.add('on');
+    capT = 4.6;
+  } else if (capT <= 0 && capEl.classList.contains('on')) {
+    capEl.classList.remove('on');
+    capT = 0.9;
+  }
+}
+function once(key, cond, text) {
+  if (!capSeen[key] && cond) { capSeen[key] = true; caption(text); }
+}
+function observerCaptions(wsN, xnN) {
+  const killed = G.stats.wsKilled + G.stats.xnKilled;
+  once('start', G.time > 2, 'DAY 30 · TWO BROODS ENTER THE BASIN');
+  once('mass', wsN > 34, 'THE STEPPE DARKENS · THE SWARM HAS NO CEILING');
+  once('hive', xnN > 30, 'THE MINE DISGORGES ITS CLUTCH');
+  once('blood', killed > 0, 'FIRST BLOOD IN THE CALDERA');
+  once('blood30', killed > 30, 'THE BASIN FLOOR IS NO LONGER VISIBLE');
+  once('hosts', G.hosts < 500, 'THE HOST SUPPLY IS FINITE · ' + G.hosts + ' LEFT');
+  once('hyb', G.stats.hybrids > 0, 'A SPIKE CORPSE STANDS BACK UP');
+  once('day40', G.day > 40, 'DAY 40 · NEITHER QUEEN HAS FLINCHED');
+  once('day50', G.day > 50, 'DAY 50 · THE BASIN IS A BONEYARD');
+  once('thin', wsN < 8 || xnN < 8, 'ONE BROOD IS DOWN TO ITS LAST FEW');
+}
+
+const dir = { fx: 0, fz: -40, tx: 0, tz: -40, dist: 190, tdist: 190,
+              ang: 0.4, spin: 0.05, pitch: 0.62, tpitch: 0.62, age: 0, len: 11, mode: '' };
+function directorPick() {
+  const live = G.units.filter(u => !u.dead && !u.t.hq);
+  const r = Math.random();
+  dir.age = 0;
+  if (r < 0.58 && live.length > 6) {
+    // find the hottest cluster, sampled
+    let best = null, bestScore = -1;
+    for (let i = 0; i < live.length; i += 2) {
+      const u = live[i];
+      let sc = 0;
+      for (const o of live) {
+        if (o.side === u.side) continue;
+        const d2 = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
+        if (d2 < 1100) sc += 1 + (1100 - d2) / 1100;
+      }
+      if (sc > bestScore) { bestScore = sc; best = u; }
+    }
+    const f = best || live[0];
+    dir.mode = 'battle';
+    dir.tx = f.x; dir.tz = f.z;
+    dir.tdist = 52 + Math.random() * 46;
+    dir.tpitch = 0.34 + Math.random() * 0.16;
+    dir.len = 8 + Math.random() * 5;
+    dir.spin = (Math.random() - 0.5) * 0.22;
+  } else if (r < 0.8) {
+    const hq = G.units.filter(u => !u.dead && u.t.hq);
+    const t = hq[(Math.random() * hq.length) | 0];
+    dir.mode = 'queen';
+    dir.tx = t ? t.x : 0; dir.tz = t ? t.z : 0;
+    dir.tdist = 46 + Math.random() * 26;
+    dir.tpitch = 0.28 + Math.random() * 0.12;
+    dir.len = 9 + Math.random() * 4;
+    dir.spin = (Math.random() - 0.5) * 0.3;
+  } else {
+    dir.mode = 'wide';
+    dir.tx = (Math.random() - 0.5) * 70; dir.tz = (Math.random() - 0.5) * 120;
+    dir.tdist = 190 + Math.random() * 70;
+    dir.tpitch = 0.72 + Math.random() * 0.16;
+    dir.len = 11 + Math.random() * 5;
+    dir.spin = 0.06 + Math.random() * 0.06;
+  }
+}
+function directorCamera(dt) {
+  dir.age += dt;
+  if (dir.age > dir.len || dir.mode === '') directorPick();
+  const k = Math.min(1, dt * 1.5);
+  dir.fx += (dir.tx - dir.fx) * k;
+  dir.fz += (dir.tz - dir.fz) * k;
+  cam.x = dir.fx; cam.z = dir.fz;
+  cam.dist += (dir.tdist - cam.dist) * Math.min(1, dt * 1.1);
+  cam.pitch += (dir.tpitch - cam.pitch) * Math.min(1, dt * 1.0);
+  cam.ang += dir.spin * dt;
+}
+
+// ================================================================ CAMERA
+const cam = { x: 0, z: -70, dist: 165, ang: 0, pitch: 0.72 };
+function applyCam() {
+  const cp = Math.cos(cam.pitch);
+  camera.position.set(
+    cam.x + Math.sin(cam.ang) * cam.dist * cp,
+    Math.sin(cam.pitch) * cam.dist + 4,
+    cam.z + Math.cos(cam.ang) * cam.dist * cp
+  );
+  camera.lookAt(cam.x, 2, cam.z);
+}
+function updateCamera(dt) {
+  if (G.observer && G.running) { directorCamera(dt); pumpCaption(dt); applyCam(); return; }
+  const speed = cam.dist * 0.9;
+  let mx = 0, mz = 0;
+  if (keys['w'] || keys['arrowup']) mz -= 1;
+  if (keys['s'] || keys['arrowdown']) mz += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+  if (mx || mz) {
+    const c = Math.cos(cam.ang), s = Math.sin(cam.ang);
+    cam.x += (mx * c - mz * s) * speed * dt;
+    cam.z += (mx * s + mz * c) * speed * dt;
+  }
+  cam.x = Math.max(-190, Math.min(190, cam.x));
+  cam.z = Math.max(-140, Math.min(140, cam.z));
+  applyCam();
+}
+
+// ================================================================ INPUT
+const keys = {};
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const ndc = new THREE.Vector2();
+const _pv = new THREE.Vector3();
+
+function screenOf(x, y, z) {
+  _pv.set(x, y, z).project(camera);
+  return { x: (_pv.x * 0.5 + 0.5) * innerWidth, y: (-_pv.y * 0.5 + 0.5) * innerHeight, vis: _pv.z < 1 };
+}
+function groundAt(cx, cy) {
+  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const out = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(groundPlane, out)) return { x: out.x, z: out.z };
+  return { x: cam.x, z: cam.z };
+}
+let lastCursor = { x: 0, z: 0 };
+function cursorGround() { return lastCursor; }
+
+const boxEl = document.getElementById('selbox');
+let dragging = false, dragStart = null, dragNow = null;
+
+function applySelection() {
+  for (const u of G.units) u.sel = false;
+  sel = [];
+  if (!dragStart) return;
+  const x1 = Math.min(dragStart.x, dragNow.x), x2 = Math.max(dragStart.x, dragNow.x);
+  const y1 = Math.min(dragStart.y, dragNow.y), y2 = Math.max(dragStart.y, dragNow.y);
+  for (const u of G.units) {
+    if (u.dead || u.side !== G.playerSide) continue;
+    const s = screenOf(u.x, u.y + 1.2, u.z);
+    if (s.x >= x1 && s.x <= x2 && s.y >= y1 && s.y <= y2) { u.sel = true; sel.push(u); }
+  }
+  updateSelHint();
+}
+
+function pickOwnAt(cx, cy) {
+  let best = null, bd = 46 * 46;
+  for (const u of G.units) {
+    if (u.dead || u.side !== G.playerSide) continue;
+    const s = screenOf(u.x, u.y + 1.2, u.z);
+    if (!s.vis) continue;
+    const d = (s.x - cx) ** 2 + (s.y - cy) ** 2;
+    const r = 20 + u.t.ring * 6;
+    if (d < r * r && d < bd) { bd = d; best = u; }
+  }
+  return best;
+}
+function pickEnemyAt(cx, cy) {
+  let best = null, bd = 52 * 52;
+  for (const u of G.units) {
+    if (u.dead || u.side === G.playerSide) continue;
+    const s = screenOf(u.x, u.y + 1.4, u.z);
+    if (!s.vis) continue;
+    const d = (s.x - cx) ** 2 + (s.y - cy) ** 2;
+    const r = 22 + u.t.ring * 7;
+    if (d < r * r && d < bd) { bd = d; best = u; }
+  }
+  return best;
+}
+
+function updateSelHint() {
+  const n = sel.length;
+  document.getElementById('hint').textContent = n
+    ? `${n} SELECTED · RMB order · 1 2 abilities · SPACE pause`
+    : 'LMB select · RMB order · WASD pan · WHEEL zoom · SPACE pause';
+}
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!G.running || G.over) return;
+  if (e.button === 0) {
+    dragging = true;
+    dragStart = { x: e.clientX, y: e.clientY };
+    dragNow = { x: e.clientX, y: e.clientY };
+  } else if (e.button === 2) {
+    const enemy = pickEnemyAt(e.clientX, e.clientY);
+    if (!sel.length) return;
+    if (enemy) {
+      for (const u of sel) { u.targetId = enemy.id; u.order = null; }
+      toast('ATTACK ORDER');
+    } else {
+      const g = groundAt(e.clientX, e.clientY);
+      const n = sel.length;
+      const cols = Math.ceil(Math.sqrt(n));
+      sel.forEach((u, i) => {
+        const cx = (i % cols) - (cols - 1) / 2;
+        const cz = Math.floor(i / cols) - (cols - 1) / 2;
+        u.order = { type: 'move', x: g.x + cx * 5.5, z: g.z + cz * 5.5 };
+        u.targetId = 0;
+      });
+    }
+  }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  lastCursor = groundAt(e.clientX, e.clientY);
+  if (!dragging) return;
+  dragNow = { x: e.clientX, y: e.clientY };
+  const x1 = Math.min(dragStart.x, dragNow.x), y1 = Math.min(dragStart.y, dragNow.y);
+  const w = Math.abs(dragNow.x - dragStart.x), h = Math.abs(dragNow.y - dragStart.y);
+  if (w > 6 || h > 6) {
+    boxEl.style.display = 'block';
+    boxEl.style.left = x1 + 'px'; boxEl.style.top = y1 + 'px';
+    boxEl.style.width = w + 'px'; boxEl.style.height = h + 'px';
+  }
+});
+addEventListener('pointerup', e => {
+  if (!dragging) return;
+  dragging = false;
+  boxEl.style.display = 'none';
+  const w = Math.abs(dragNow.x - dragStart.x), h = Math.abs(dragNow.y - dragStart.y);
+  if (w < 8 && h < 8) {
+    const u = pickOwnAt(e.clientX, e.clientY);
+    for (const o of G.units) o.sel = false;
+    sel = [];
+    if (u) { u.sel = true; sel = [u]; }
+    updateSelHint();
+  } else applySelection();
+  dragStart = null;
+});
+addEventListener('wheel', e => {
+  if (!G.running) return;
+  cam.dist = Math.max(55, Math.min(280, cam.dist * (1 + Math.sign(e.deltaY) * 0.12)));
+}, { passive: true });
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (G.running && !G.over) {
+      G.paused = !G.paused;
+      document.getElementById('pause').style.display = G.paused ? 'block' : 'none';
+    }
+  }
+  if (e.key === '1' || e.key === '2') {
+    const list = ABILITIES[G.playerSide];
+    if (!list) return;
+    const a = list[+e.key - 1];
+    if (a && a.t <= 0) useAbility(a);
+  }
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ================================================================ ABILITY UI
+const abWrap = document.getElementById('abilities');
+function buildAbilityUI() {
+  abWrap.innerHTML = '';
+  const list = ABILITIES[G.playerSide] || [];
+  list.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'ab';
+    el.innerHTML = `<div class="k">${a.key}</div><div class="n">${a.name}</div><div class="cd"></div>`;
+    el.addEventListener('click', () => { if (a.t <= 0) useAbility(a); });
+    abWrap.appendChild(el);
+    a.el = el;
+  });
+}
+function useAbility(a) {
+  if (a.t > 0 || !G.running || G.over) return;
+  const ok = a.act();
+  if (ok !== false) a.t = a.cd;
+}
+function updateAbilityUI() {
+  const list = ABILITIES[G.playerSide] || [];
+  for (const a of list) {
+    if (!a.el) continue;
+    const cooling = a.t > 0;
+    a.el.classList.toggle('cool', cooling);
+    const bar = a.el.querySelector('.cd');
+    bar.style.transform = `scaleX(${cooling ? a.t / a.cd : 1})`;
+  }
+}
+
+// ================================================================ HUD
+const el = id => document.getElementById(id);
+function updateHUD() {
+  if (!G.running || G.observer) return;
+  const wsN = countSide(SIDE.WS), xnN = countSide(SIDE.XN);
+  const wsHq = G.units.find(u => !u.dead && u.type === 'ws_matriarch');
+  const xnHq = G.units.find(u => !u.dead && u.type === 'xn_queen');
+  const meIsWS = G.playerSide === SIDE.WS;
+
+  el('myName').textContent = meIsWS ? 'WHITE SPIKES' : 'XENOMORPHS';
+  el('foeName').textContent = meIsWS ? 'XENOMORPHS' : 'WHITE SPIKES';
+  el('myCount').textContent = meIsWS ? wsN : xnN;
+  el('foeCount').textContent = meIsWS ? xnN : wsN;
+  el('myRes').textContent = meIsWS ? (wsHq ? '∞' : '0') : G.hosts;
+  el('myHp').style.transform = `scaleX(${wsHq ? Math.max(0, wsHq.hp / wsHq.maxHp) : (meIsWS ? 0 : 1)})`;
+  el('foeHp').style.transform = `scaleX(${xnHq ? Math.max(0, xnHq.hp / xnHq.maxHp) : (meIsWS ? 1 : 0)})`;
+  el('myHp').style.background = meIsWS ? '#cfc7b2' : '#4fb8ab';
+  el('foeHp').style.background = meIsWS ? '#4fb8ab' : '#cfc7b2';
+  el('dayN').textContent = G.day;
+  updateAbilityUI();
+}
+
+// ================================================================ BOOT
+function initArmies() {
+  // White Spikes: one matriarch egg, thirty days of growth
+  spawn('ws_matriarch', SIDE.WS, NEST_WS.x, NEST_WS.z + 12);
+  spawnNear('ws_soldier', SIDE.WS, NEST_WS, 34, 34);
+  // Xenomorphs: one royal egg, thirty days of hosts
+  spawn('xn_queen', SIDE.XN, NEST_XN.x, NEST_XN.z - 14);
+  spawnNear('xn_drone', SIDE.XN, NEST_XN, 26, 16);
+  spawnNear('xn_warrior', SIDE.XN, NEST_XN, 22, 6);
+}
+
+function startGame(side) {
+  if (side === 'obs') {
+    G.observer = true;
+    G.playerSide = SIDE.WS;   // neutral bookkeeping only
+    G.running = true;
+    G.time = 0; G.day = 30;
+    G.spawnWS = 2; G.spawnXN = 3;
+    G.aiHoldSide = { ws: true, xn: true };
+    initArmies();
+    cam.x = 0; cam.z = -40; cam.dist = 210; cam.ang = 0.4; cam.pitch = 0.7;
+    dir.fx = 0; dir.fz = -40; dir.dist = 210; dir.mode = '';
+    el('start').classList.add('hide');
+    el('cine').classList.add('on');
+    setTimeout(() => { if (G.observer) caption('DAY 30 · TWO BROODS ENTER THE BASIN'); }, 900);
+    return;
+  }
+  G.playerSide = side;
+  G.running = true;
+  G.time = 0; G.day = 30;
+  G.spawnWS = 2; G.spawnXN = 3;
+  G.aiHold = true;
+  cam.x = side === SIDE.WS ? NEST_WS.x : NEST_XN.x;
+  cam.z = side === SIDE.WS ? NEST_WS.z + 60 : NEST_XN.z - 60;
+  cam.ang = side === SIDE.WS ? 0 : Math.PI;
+  initArmies();
+  buildAbilityUI();
+  el('start').classList.add('hide');
+  el('hud').classList.add('on');
+  toast(side === SIDE.WS ? 'MATRIARCH HATCHED · TAKE THE BASIN' : 'QUEEN EMERGED · HOLD THE MINE');
+}
+
+function endGame(winner) {
+  G.over = true;
+  G.paused = false;
+  el('pause').style.display = 'none';
+  if (G.observer) {
+    el('cine').classList.remove('on');
+    const wsWon = winner === SIDE.WS;
+    el('endTitle').textContent = wsWon ? 'THE STEPPE TAKES THE BASIN' : 'THE HIVE TAKES THE BASIN';
+    el('endTitle').style.color = wsWon ? '#e8e2d4' : '#8fe0d4';
+    el('endSub').textContent = wsWon
+      ? 'The xenomorph queen is dead in her own tunnel mouth.'
+      : 'The matriarch is down. The swarm breaks and scatters.';
+    el('endstats').innerHTML =
+      `CONTACT DAY <b>${G.day}</b> &nbsp;·&nbsp; WHITE SPIKES LOST <b>${G.stats.wsKilled}</b> &nbsp;·&nbsp; XENOMORPHS LOST <b>${G.stats.xnKilled}</b><br>` +
+      `PEAK SWARM <b>${G.stats.peakWS}</b> &nbsp;·&nbsp; PEAK HIVE <b>${G.stats.peakXN}</b> &nbsp;·&nbsp; HYBRIDS RAISED <b>${G.stats.hybrids}</b> &nbsp;·&nbsp; HOSTS LEFT <b>${G.hosts}</b>`;
+    el('end').classList.remove('hide');
+    return;
+  }
+  const win = winner === G.playerSide;
+  el('endTitle').textContent = win ? 'VICTORY' : 'THE BROOD IS LOST';
+  el('endTitle').style.color = win ? '#8fe0d4' : '#e05a4a';
+  el('endSub').textContent = win
+    ? (winner === SIDE.WS ? 'The matriarch stands in the mine mouth.' : "The queen's tunnels are quiet.")
+    : (winner === SIDE.WS ? 'The matriarch is dead. The swarm scatters.' : 'The queen is dead. The hive collapses.');
+  el('endstats').innerHTML =
+    `CONTACT DAY <b>${G.day}</b> &nbsp;·&nbsp; WHITE SPIKES LOST <b>${G.stats.wsKilled}</b> &nbsp;·&nbsp; XENOMORPHS LOST <b>${G.stats.xnKilled}</b><br>` +
+    `PEAK SWARM <b>${G.stats.peakWS}</b> &nbsp;·&nbsp; PEAK HIVE <b>${G.stats.peakXN}</b> &nbsp;·&nbsp; HYBRIDS RAISED <b>${G.stats.hybrids}</b> &nbsp;·&nbsp; HOSTS LEFT <b>${G.hosts}</b>`;
+  el('end').classList.remove('hide');
+}
+
+document.querySelectorAll('.card[data-side]').forEach(c => {
+  c.addEventListener('click', () => startGame(c.dataset.side));
+});
+el('again').addEventListener('click', () => location.reload());
+
+// ================================================================ LOOP
+let last = performance.now(), accum = 0, hudAcc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (G.running && !G.paused && !G.over) {
+    step(dt);
+  }
+  updateCamera(dt);
+  syncInstances();
+  hudAcc += dt;
+  if (hudAcc > 0.08) { hudAcc = 0; updateHUD(); }
+  renderer.render(scene, camera);
+}
+
+// idle scene behind the menu
+camera.position.set(0, 120, -20);
+camera.lookAt(0, 0, 0);
+spawn('ws_matriarch', SIDE.WS, NEST_WS.x + 6, NEST_WS.z + 16);
+spawnNear('ws_soldier', SIDE.WS, NEST_WS, 26, 6);
+spawn('xn_queen', SIDE.XN, NEST_XN.x - 6, NEST_XN.z - 16);
+spawnNear('xn_drone', SIDE.XN, NEST_XN, 22, 4);
+syncInstances();
+requestAnimationFrame(frame);
+
+// deep links: play/?mode=obs | ?mode=ws | ?mode=xn
+(() => {
+  const m = new URLSearchParams(location.search).get('mode');
+  if (m === 'obs' || m === 'ws' || m === 'xn') setTimeout(() => startGame(m), 60);
+})();
+
+// dev hook: window.__CALDERA.G / .step(n) / .dir  (used by the headless test rig)
+window.__CALDERA = { G, step, cam, dir, countSide, SIDE, terrainH, camera, THREE,
+  directorCamera, directorPick, applyCam, caption, pumpCaption };
+
+</script>
+</body>
+</html>
